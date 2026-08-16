@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Gym Tracker</title>
+    <style>
+        :root {
+            --bg: #121212;
+            --card: #1e1e1e;
+            --accent: #bb86fc;
+            --text: #ffffff;
+            --subtext: #aaaaaa;
+            --border: #2c2c2c;
+            --danger: #cf6679;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 16px;
+            font-size: 16px;
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+
+        h1, h2, h3 { margin: 0; }
+
+        .tabs {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            margin-bottom: 20px;
+            padding-bottom: 4px;
+        }
+
+        .tab-btn {
+            background: var(--card);
+            color: var(--subtext);
+            border: 1px solid var(--border);
+            padding: 12px 20px;
+            border-radius: 10px;
+            font-weight: bold;
+            font-size: 15px;
+            flex-shrink: 0;
+        }
+
+        .tab-btn.active {
+            background: var(--accent);
+            color: #000;
+            border-color: var(--accent);
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 16px;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        input {
+            background: #2a2a2a;
+            border: 1px solid var(--border);
+            color: #fff;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 16px;
+            width: 100%;
+        }
+
+        .btn {
+            background: var(--accent);
+            color: #000;
+            border: none;
+            padding: 12px 18px;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 15px;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .btn-danger {
+            background: transparent;
+            color: var(--danger);
+            border: 1px solid var(--danger);
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 13px;
+        }
+
+        .device-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px;
+            background: #252525;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            margin-bottom: 10px;
+            cursor: pointer;
+        }
+
+        .device-info {
+            font-weight: 600;
+            font-size: 17px;
+        }
+
+        .device-sub {
+            font-size: 13px;
+            color: var(--subtext);
+            margin-top: 4px;
+        }
+
+        .set-row {
+            display: grid;
+            grid-template-columns: 40px 1fr 1fr 40px;
+            gap: 8px;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .set-num {
+            font-weight: bold;
+            color: var(--subtext);
+            text-align: center;
+        }
+
+        .back-btn {
+            background: #2a2a2a;
+            color: var(--text);
+            border: 1px solid var(--border);
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-size: 14px;
+            margin-bottom: 15px;
+            display: inline-block;
+        }
+
+        .view { display: none; }
+        .view.active { display: block; }
+    </style>
+</head>
+<body>
+
+    <!-- ANSICHT 1: UEBERSICHT (TRAININGS & GERAETE) -->
+    <div id="mainView" class="view active">
+        <div class="header">
+            <h2>Gym Tracker</h2>
+        </div>
+
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('A')">Training A</button>
+            <button class="tab-btn" onclick="switchTab('B')">Training B</button>
+            <button class="tab-btn" onclick="switchTab('C')">Training C</button>
+            <button class="tab-btn" onclick="switchTab('D')">Training D</button>
+        </div>
+
+        <div class="card">
+            <div style="font-weight: 600;">Gerät / Übung hinzufügen</div>
+            <div class="input-row">
+                <input type="text" id="newDeviceInput" placeholder="z. B. Beinpresse...">
+                <button class="btn" onclick="addDevice()">+</button>
+            </div>
+        </div>
+
+        <div id="deviceList"></div>
+    </div>
+
+    <!-- ANSICHT 2: GERAETEN-DETAIL (SAETZE TRACKEN) -->
+    <div id="detailView" class="view">
+        <button class="back-btn" onclick="showMainView()">← Zurück zum Plan</button>
+        
+        <div class="header">
+            <h2 id="detailDeviceName">Geräte Name</h2>
+            <button class="btn-danger" onclick="deleteCurrentDevice()">Gerät löschen</button>
+        </div>
+
+        <div class="card">
+            <div style="display: grid; grid-template-columns: 40px 1fr 1fr 40px; gap: 8px; font-size: 13px; color: var(--subtext); margin-bottom: 8px; text-align: center;">
+                <span>Satz</span>
+                <span>Gewicht (kg)</span>
+                <span>Wdh.</span>
+                <span></span>
+            </div>
+
+            <div id="setsList"></div>
+
+            <button class="btn" onclick="addSet()" style="width: 100%; margin-top: 10px; background: #2a2a2a; color: var(--accent); border: 1px solid var(--accent);">
+                + Satz hinzufügen
+            </button>
+        </div>
+    </div>
+
+    <script>
+        let currentTab = 'A';
+        let currentDeviceIndex = null;
+
+        // Speicherstruktur: { A: [ { name: "Bankdrücken", sets: [ {kg: 80, reps: 10} ] } ] }
+        let data = JSON.parse(localStorage.getItem('gym_tracker_v2')) || { A: [], B: [], C: [], D: [] };
+
+        function saveData() {
+            localStorage.setItem('gym_tracker_v2', JSON.stringify(data));
+        }
+
+        function switchTab(tab) {
+            currentTab = tab;
+            document.querySelectorAll('.tab-btn').forEach((btn, idx) => {
+                const tabs = ['A', 'B', 'C', 'D'];
+                btn.classList.toggle('active', tabs[idx] === tab);
+            });
+            renderDevices();
+        }
+
+        function addDevice() {
+            const input = document.getElementById('newDeviceInput');
+            const name = input.value.trim();
+            if (!name) return;
+
+            data[currentTab].push({
+                name: name,
+                sets: [{ kg: '', reps: '' }] // Direkt mit 1 Satz starten
+            });
+
+            input.value = '';
+            saveData();
+            renderDevices();
+        }
+
+        function renderDevices() {
+            const list = document.getElementById('deviceList');
+            list.innerHTML = '';
+
+            if (data[currentTab].length === 0) {
+                list.innerHTML = '<div style="color: var(--subtext); text-align: center; margin-top: 20px;">Noch keine Geräte für dieses Training angelegt.</div>';
+                return;
+            }
+
+            data[currentTab].forEach((device, index) => {
+                const item = document.createElement('div');
+                item.className = 'device-item';
+                item.onclick = () => openDeviceDetail(index);
+                
+                const setCount = device.sets ? device.sets.length : 0;
+                
+                item.innerHTML = `
+                    <div>
+                        <div class="device-info">${device.name}</div>
+                        <div class="device-sub">${setCount} Satz/Sätze eingetragen</div>
+                    </div>
+                    <div style="color: var(--accent); font-size: 20px;">›</div>
+                `;
+                list.appendChild(item);
+            });
+        }
+
+        function openDeviceDetail(index) {
+            currentDeviceIndex = index;
+            const device = data[currentTab][index];
+            document.getElementById('detailDeviceName').innerText = device.name;
+            
+            document.getElementById('mainView').classList.remove('active');
+            document.getElementById('detailView').classList.add('active');
+            
+            renderSets();
+        }
+
+        function showMainView() {
+            document.getElementById('detailView').classList.remove('active');
+            document.getElementById('mainView').classList.add('active');
+            renderDevices();
+        }
+
+        function renderSets() {
+            const list = document.getElementById('setsList');
+            list.innerHTML = '';
+            const device = data[currentTab][currentDeviceIndex];
+
+            if (!device.sets) device.sets = [];
+
+            device.sets.forEach((set, setIndex) => {
+                const row = document.createElement('div');
+                row.className = 'set-row';
+                row.innerHTML = `
+                    <span class="set-num">${setIndex + 1}</span>
+                    <input type="number" placeholder="kg" value="${set.kg}" oninput="updateSet(${setIndex}, 'kg', this.value)">
+                    <input type="number" placeholder="Wdh." value="${set.reps}" oninput="updateSet(${setIndex}, 'reps', this.value)">
+                    <button class="btn-danger" style="padding: 10px 8px;" onclick="deleteSet(${setIndex})">✕</button>
+                `;
+                list.appendChild(row);
+            });
+        }
+
+        function addSet() {
+            const device = data[currentTab][currentDeviceIndex];
+            // Letzten Satz duplizieren als Orientierung, falls vorhanden
+            const lastSet = device.sets[device.sets.length - 1];
+            const newKg = lastSet ? lastSet.kg : '';
+            const newReps = lastSet ? lastSet.reps : '';
+
+            device.sets.push({ kg: newKg, reps: newReps });
+            saveData();
+            renderSets();
+        }
+
+        function updateSet(setIndex, key, value) {
+            data[currentTab][currentDeviceIndex].sets[setIndex][key] = value;
+            saveData();
+        }
+
+        function deleteSet(setIndex) {
+            data[currentTab][currentDeviceIndex].sets.splice(setIndex, 1);
+            saveData();
+            renderSets();
+        }
+
+        function deleteCurrentDevice() {
+            if (confirm("Möchtest du dieses Gerät wirklich löschen?")) {
+                data[currentTab].splice(currentDeviceIndex, 1);
+                saveData();
+                showMainView();
+            }
+        }
+
+        // Initiales Laden
+        renderDevices();
+    </script>
+</body>
+</html>
